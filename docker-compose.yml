@@ -1,31 +1,62 @@
-version: '3.8'
 
 services:
+  postgres:
+    container_name: seqoon-postgres
+    image: postgres:15
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: seqoon_user
+      POSTGRES_PASSWORD: seqoon_pass
+      POSTGRES_DB: seqoon_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+
   ollama:
-    container_name: ollama
+    container_name: seqoon-ollama
     image: ollama/ollama:latest
     ports:
       - "11434:11434"
     volumes:
       - ollama_models:/root/.ollama
-    # For GPU support (uncomment and adjust as needed)
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
 
-  open-webui:
-    container_name: open-webui
-    image: ghcr.io/open-webui/open-webui:main
+
+  seqoon-chat:
+    container_name: seqoon-chat
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
-      - "3000:8080" # Map host port 3000 to container port 8080
+      - "8000:8000"
     environment:
-      - OLLAMA_API_BASE_URL=http://ollama:11434/api # Connects to the ollama service
-    depends_on:
-      - ollama
+      APP_NAME: seqoon-chat
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8000
+      NUMBER_OF_WORKERS: 1
+      DEBUG: "true"
+      DB_USER: seqoon_user
+      DB_PASSWORD: seqoon_pass
+      DB_HOST: postgres
+      DB_NAME: seqoon_db
+      DB_PORT: 5432
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: gemma3:1b
+      LLM_TIMEOUT: 60
+      LLM_MAX_RETRIES: 3
+      LLM_MODEL: gemma3:1b
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      
+  redis:
+    container_name: seqoon-redis
+    image: redis:latest
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
 
 volumes:
+  postgres_data:
   ollama_models:
+  redis_data:
