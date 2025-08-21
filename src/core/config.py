@@ -8,28 +8,36 @@ from typing import Dict
 
 def custom_openapi(app: FastAPI) -> Dict:
     """
-    Customizes the OpenAPI schema to add a JWT Bearer security scheme.
+    Customizes the OpenAPI schema for the FastAPI application to include JWT Bearer authentication.
+    This function modifies the OpenAPI documentation to add security schemes and requirements
+    for JWT Bearer token authentication on all endpoints.
+    Args:
+        app (FastAPI): The FastAPI application instance to customize OpenAPI for.
+    Returns:
+        Dict: The modified OpenAPI schema with JWT Bearer authentication configured.
+    Note:
+        - If the OpenAPI schema already exists for the app, returns it without modifications
+        - Adds 'BearerAuth' security scheme with JWT bearer format
+        - Applies the security requirement to all endpoints in the API
     """
+
     if app.openapi_schema:
         return app.openapi_schema
-
     openapi_schema = get_openapi(
         title=app.title,
         version="1.0.0",
         routes=app.routes,
     )
-
-    components = openapi_schema.setdefault("components", {})
-    security_schemes = components.setdefault("securitySchemes", {})
-
-    security_schemes["BearerAuth"] = {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT",
+    openapi_schema["components"]["securitySchemes"] = {
+        "BearerAuth": {
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+        }
     }
-
-    openapi_schema.setdefault("security", [{"BearerAuth": []}])
-
+    for path in openapi_schema["paths"]:
+        for method in openapi_schema["paths"][path]:
+            openapi_schema["paths"][path][method]["security"] = [{"BearerAuth": []}]
     app.openapi_schema = openapi_schema
     return app.openapi_schema
 
@@ -48,6 +56,23 @@ class Settings(BaseSettings):
     DB_HOST: str
     DB_NAME: str
     DB_PORT: str
+
+    # LLM CONFIG
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL: str = "gemma3:1b"
+    LLM_TIMEOUT: int = 60
+    LLM_MAX_RETRIES: int = 3
+
+    # REDIS CONFIG
+    REDIS_HOST: str = "localhost"
+    REDIS_PORT: int = 6379
+    REDIS_DB: int = 0
+
+    # Auth Config
+    secret_key: str = "your-secret-key"
+    algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_minutes: int = 1
 
     @cached_property
     def db_url(self):

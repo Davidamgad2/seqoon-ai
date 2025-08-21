@@ -17,6 +17,9 @@ sys.path.insert(
 
 from sqlmodel import SQLModel
 
+# Import all models to ensure they're registered with SQLModel
+from src.models import users, chat  # noqa
+
 config = context.config
 DB_URL = settings.db_url
 config.set_main_option("sqlalchemy.url", DB_URL)
