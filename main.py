@@ -9,26 +9,22 @@ from src.db.session import get_async_session
 import logging
 
 logger = logging.getLogger(__name__)
+sys.path.append(str(Path(__file__).resolve().parent))
 
 
 async def check_database():
-    async with get_async_session() as session:
-        db_up = False
-        while db_up is False:
-            try:
-                # Perform a simple query to check the database connection
+    db_up = False
+    while db_up is False:
+        try:
+            async for session in get_async_session():
                 await session.execute(select(1))
                 logger.info("Database connection is OK")
                 db_up = True
-                sys.exit(0)
-            except Exception as e:
-                logger.error(f"Database connection failed: {e}")
-                logger.info("Retrying in 1 seconds...")
-                await asyncio.sleep(1)
-
-
-# Add the root directory to PYTHONPATH
-sys.path.append(str(Path(__file__).resolve().parent))
+                break
+        except Exception as e:
+            logger.error(f"Database connection failed: {e}")
+            logger.info("Retrying in 1 seconds...")
+            await asyncio.sleep(1)
 
 
 def runserver():
@@ -68,6 +64,7 @@ def apply_migrations():
     subprocess.run(
         ["alembic", "upgrade", "head"],
         check=True,
+        cwd=str(Path(__file__).resolve().parent),
         env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parent)},
     )
 
@@ -94,6 +91,7 @@ if __name__ == "__main__":
                     "migrations",
                 ],
                 check=True,
+                cwd=str(Path(__file__).resolve().parent),
                 env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parent)},
             )
         else:
@@ -101,11 +99,13 @@ if __name__ == "__main__":
             subprocess.run(
                 ["alembic", "upgrade", "head"],
                 check=True,
+                cwd=str(Path(__file__).resolve().parent),
                 env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parent)},
             )
             subprocess.run(
                 ["alembic", "revision", "--autogenerate", "-m", sys.argv[2]],
                 check=True,
+                cwd=str(Path(__file__).resolve().parent),
                 env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parent)},
             )
     elif sys.argv[1] == "migrate":
