@@ -7,8 +7,13 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.16.4",
     "asyncpg>=0.30.0",
+    "bcrypt>=4.0.0",
     "fastapi[all]>=0.116.1",
-    "openai>=1.100.0",
+    "httpx>=0.25.0",
+    "openai>=1.100.2",
+    "passlib>=1.7.4",
+    "python-jose[cryptography]>=3.5.0",
+    "redis>=6.4.0",
     "sqlmodel>=0.0.24",
     "uuid-utils>=0.11.0",
 ]
